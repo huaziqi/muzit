@@ -4,6 +4,8 @@
 #include "ui/uicommon.h"
 #include "platforms/bilibili/bilitypes.h"
 
+namespace muzit::ui { class CollapsiblePanel; }
+
 class BiliResultItem : public QWidget
 {
     Q_OBJECT
@@ -20,7 +22,9 @@ private:
 
     // 折叠行
     QWidget     *rowWidget;
-    QHBoxLayout *rowLayout;
+    QGridLayout *rowLayout;
+    QWidget *textWidget;
+    QWidget *rowActions;
     QLabel      *coverLabel;
     QLabel      *titleLabel;
     QLabel      *metaLabel;
@@ -29,13 +33,20 @@ private:
 
     // 展开详情
     QWidget     *detailWidget;
-    QHBoxLayout *detailLayout;
+    QBoxLayout *detailLayout;
+    QBoxLayout *buttonLayout;
+    QWidget *buttonWidget;
+    bool compactLayout = false;
+    bool layoutModeSet = false;
+    muzit::ui::CollapsiblePanel *detailPanel;
     QLabel      *bigCoverLabel;
     QLabel      *infoLabel;
     QPushButton *downloadBtn = nullptr;
     QPushButton *favoriteBtn;
 
     void initRow();
+    void updateResponsiveLayout();
+    void refreshText();
     void initDetail();
     void showPartSelectionDialog();
     void refreshPartSelectionState();
@@ -43,6 +54,7 @@ private:
 
 protected:
     void mousePressEvent(QMouseEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
 
 signals:
     void expandToggled(BiliResultItem *item);

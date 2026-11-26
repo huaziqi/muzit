@@ -1,3 +1,4 @@
+#include "ui/components/controls.h"
 #include "biliresultlist.h"
 
 BiliResultList::BiliResultList(QWidget *parent)
@@ -23,7 +24,8 @@ void BiliResultList::initScrollArea()
     scrollArea->setWidget(scrollContent);
     scrollArea->setWidgetResizable(true);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    // Reserve the scrollbar width so expansion cannot change every card's text width.
+    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     mainLayout->addWidget(scrollArea, 1);
 }
 
@@ -35,21 +37,21 @@ void BiliResultList::initPagination()
     paginationLayout->setSpacing(4);
     paginationLayout->setAlignment(Qt::AlignHCenter);
 
-    prevBtn = new QPushButton("◀");
-    prevBtn->setFixedSize(28, 24);
+    prevBtn = new muzit::ui::Button("◀");
+    prevBtn->setFixedSize(36, 36);
     paginationLayout->addWidget(prevBtn);
 
     for (int i = 1; i <= 3; ++i) {
-        QPushButton *btn = new QPushButton(QString::number(i));
-        btn->setFixedSize(28, 24);
+        QPushButton *btn = new muzit::ui::Button(QString::number(i));
+        btn->setFixedSize(36, 36);
         btn->setCheckable(true);
         if (i == 1) btn->setChecked(true);
         pageButtons.append(btn);
         paginationLayout->addWidget(btn);
     }
 
-    nextBtn = new QPushButton("▶");
-    nextBtn->setFixedSize(28, 24);
+    nextBtn = new muzit::ui::Button("▶");
+    nextBtn->setFixedSize(36, 36);
     paginationLayout->addWidget(nextBtn);
 
     mainLayout->addWidget(paginationWidget);

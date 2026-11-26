@@ -1,4 +1,5 @@
 #include "framelesswidget.h"
+#include "ui/theme/theme.h"
 
 namespace {
 constexpr int kResizeBorder = 6;
@@ -26,6 +27,8 @@ FramelessWidget::FramelessWidget(QWidget *parent)
     setWindowFlags(Qt::FramelessWindowHint | Qt::WindowSystemMenuHint);
     setAttribute(Qt::WA_TranslucentBackground);
     setMouseTracking(true);
+    connect(&muzit::ui::ThemeManager::instance(), &muzit::ui::ThemeManager::themeChanged,
+            this, [this] { update(); });
 }
 
 FramelessWidget::~FramelessWidget() = default;
@@ -111,7 +114,7 @@ void FramelessWidget::paintEvent(QPaintEvent *event)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.setBrush(QColor(245, 245, 239));
+    painter.setBrush(muzit::ui::ThemeManager::instance().theme().background);
     painter.setPen(Qt::NoPen);
     const int radius = isMaximized() ? 0 : kWindowRadius;
     painter.drawRoundedRect(rect(), radius, radius);

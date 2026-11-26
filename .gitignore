@@ -74,5 +74,6 @@ CMakeLists.txt.user*
 
 #build
 /build/
+/build-ui-*/
 AGENTS.md
 bili-apis-master.zip

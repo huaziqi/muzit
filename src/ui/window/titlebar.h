@@ -14,7 +14,6 @@ private:
 
     QLabel *titleLabel; //标题栏
     QPushButton *closeButton, *maximumButton, *minimunButton;
-    QIcon closeButtonIcon, maximumButtonIcon, minimumButtonIcon;//按钮背景icon
 
 signals:
     void buttonEvent(const QString& signal);

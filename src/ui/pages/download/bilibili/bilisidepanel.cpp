@@ -1,3 +1,5 @@
+#include "ui/components/controls.h"
+#include "ui/theme/theme.h"
 #include "bilisidepanel.h"
 #include <QFileDialog>
 #include <QSet>
@@ -38,21 +40,21 @@ void BiliSidePanel::initSaveSettings()
     defaultPath =  QDir::homePath() + "/Music";
 
     QLabel *title = new QLabel("保存设置");
-    title->setStyleSheet("font-weight: bold; font-size: 11px;");
+    muzit::ui::setRole(title, "body");
     mainLayout->addWidget(title);
 
     // 路径行
     QLabel *pathTitle = new QLabel("保存路径");
-    pathTitle->setStyleSheet("font-size: 11px; color: #666;");
+    muzit::ui::setRole(pathTitle, "secondary");
     mainLayout->addWidget(pathTitle);
 
     QHBoxLayout *pathRow = new QHBoxLayout();
     pathRow->setSpacing(4);
     pathLabel = new QLabel();
-    pathLabel->setStyleSheet("font-size: 10px; color: #888;");
+    muzit::ui::setRole(pathLabel, "secondary");
     pathLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
-    browseBtn = new QPushButton("…");
-    browseBtn->setFixedSize(22, 22);
+    browseBtn = new muzit::ui::Button("…");
+    browseBtn->setFixedSize(36, 36);
     connect(browseBtn, &QPushButton::clicked, this, &BiliSidePanel::onBrowseClicked);
     pathRow->addWidget(pathLabel, 1);
     pathRow->addWidget(browseBtn);
@@ -60,11 +62,11 @@ void BiliSidePanel::initSaveSettings()
 
     // 文件名模板
     QLabel *tmplTitle = new QLabel("文件名模板");
-    tmplTitle->setStyleSheet("font-size: 11px; color: #666;");
+    muzit::ui::setRole(tmplTitle, "secondary");
     mainLayout->addWidget(tmplTitle);
     templateInput = new QLineEdit();
-    templateInput->setFixedHeight(24);
-    templateInput->setStyleSheet("font-size: 11px;");
+    templateInput->setMinimumHeight(muzit::ui::Metrics::mediumHeight);
+    muzit::ui::setRole(templateInput, "body");
     mainLayout->addWidget(templateInput);
     connect(templateInput, &QLineEdit::textChanged, this, [this]() {
         emit saveSettingsChanged(currentSettings());
@@ -72,7 +74,7 @@ void BiliSidePanel::initSaveSettings()
 
     // 输出格式
     QLabel *formatTitle = new QLabel("格式");
-    formatTitle->setStyleSheet("font-size: 11px; color: #666;");
+    muzit::ui::setRole(formatTitle, "secondary");
     mainLayout->addWidget(formatTitle);
     formatBox = new QComboBox();
     formatBox->addItem(
@@ -81,7 +83,7 @@ void BiliSidePanel::initSaveSettings()
     formatBox->addItem(
         QStringLiteral("Mp3"),
         QVariant::fromValue(AudioOutputFormat::Mp3));
-    formatBox->setFixedHeight(24);
+    formatBox->setMinimumHeight(muzit::ui::Metrics::mediumHeight);
     mainLayout->addWidget(formatBox);
     connect(formatBox, &QComboBox::currentIndexChanged, this, [this]() {
         emit saveSettingsChanged(currentSettings());
@@ -89,7 +91,7 @@ void BiliSidePanel::initSaveSettings()
 
     // 音质
     QLabel *qualTitle = new QLabel("音质");
-    qualTitle->setStyleSheet("font-size: 11px; color: #666;");
+    muzit::ui::setRole(qualTitle, "secondary");
     mainLayout->addWidget(qualTitle);
     qualityBox = new QComboBox();
     qualityBox->addItem("Hi-Res 无损", 30251);
@@ -97,7 +99,7 @@ void BiliSidePanel::initSaveSettings()
     qualityBox->addItem("192K", 30280);
     qualityBox->addItem("132K", 30232);
     qualityBox->addItem("64K", 30216);
-    qualityBox->setFixedHeight(24);
+    qualityBox->setMinimumHeight(muzit::ui::Metrics::mediumHeight);
     mainLayout->addWidget(qualityBox);
     connect(qualityBox, &QComboBox::currentIndexChanged, this, [this]() {
         emit saveSettingsChanged(currentSettings());
@@ -135,16 +137,16 @@ void BiliSidePanel::initConfig(){
 void BiliSidePanel::initFavorites()
 {
     QLabel *title = new QLabel("收藏");
-    title->setStyleSheet("font-weight: bold; font-size: 11px;");
+    muzit::ui::setRole(title, "body");
     mainLayout->addWidget(title);
 
     selectedSongLabel = new QLabel("未选中歌曲");
-    selectedSongLabel->setStyleSheet("font-size: 10px; color: #999;");
+    muzit::ui::setRole(selectedSongLabel, "secondary");
     selectedSongLabel->setWordWrap(true);
     mainLayout->addWidget(selectedSongLabel);
 
-    favoriteBtn = new QPushButton("★ 添加到收藏");
-    favoriteBtn->setFixedHeight(26);
+    favoriteBtn = new muzit::ui::Button("★ 添加到收藏");
+    favoriteBtn->setMinimumHeight(muzit::ui::Metrics::mediumHeight);
     favoriteBtn->setEnabled(false);
     connect(favoriteBtn, &QPushButton::clicked, this, [this]() {
         emit favoriteRequested(currentInfo);
@@ -155,7 +157,7 @@ void BiliSidePanel::initFavorites()
 void BiliSidePanel::initDownloadQueue()
 {
     QLabel *title = new QLabel("下载队列");
-    title->setStyleSheet("font-weight: bold; font-size: 11px;");
+    muzit::ui::setRole(title, "body");
     mainLayout->addWidget(title);
 
     queueWidget = new QWidget();
@@ -176,7 +178,7 @@ void BiliSidePanel::setSelectedSong(const BiliVideoInfo &info)
 {
     currentInfo = info;
     selectedSongLabel->setText(info.title);
-    selectedSongLabel->setStyleSheet("font-size: 10px; color: #333;");
+    muzit::ui::setRole(selectedSongLabel, "body");
     favoriteBtn->setEnabled(true);
     updateAvailableQualities(info);
 }
@@ -242,7 +244,7 @@ void BiliSidePanel::addDownloadTask(const QString &title, DownloadTask *task)
     rowLayout->setSpacing(2);
 
     QLabel *taskLabel = new QLabel(title);
-    taskLabel->setStyleSheet("font-size: 10px;");
+    muzit::ui::setRole(taskLabel, "body");
     taskLabel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
     QProgressBar *bar = new QProgressBar();

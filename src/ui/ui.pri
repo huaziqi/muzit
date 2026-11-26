@@ -1,3 +1,5 @@
+include($$PWD/components/components.pri)
+
 HEADERS += \
     $$PWD/uicommon.h \
     $$PWD/pages/download/bilibili/biliaudiometadatadialog.h \

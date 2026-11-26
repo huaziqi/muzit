@@ -1,3 +1,4 @@
+#include "ui/theme/theme.h"
 #include "bilidlwidget.h"
 #include "biliaudiometadatadialog.h"
 
@@ -13,7 +14,7 @@ BiliDLWidget::BiliDLWidget(DownloadManager *_downloadManager, QWidget *parent)
 
     // 搜索栏
     searchBar = new BiliSearchBar();
-    searchBar->setStyleSheet("background: #e8e8e2; border-bottom: 1px solid #ccc;");
+    muzit::ui::setRole(searchBar, "subtle");
     mainLayout->addWidget(searchBar);
 
     // 主体：结果列表 + 右侧面板
@@ -23,7 +24,7 @@ BiliDLWidget::BiliDLWidget(DownloadManager *_downloadManager, QWidget *parent)
 
     resultList = new BiliResultList();
     sidePanel  = new BiliSidePanel();
-    sidePanel->setStyleSheet("background: #e8e6e0; border-left: 1px solid #ccc;");
+    muzit::ui::setRole(sidePanel, "subtle");
 
     bodyLayout->addWidget(resultList, 1);
     bodyLayout->addWidget(sidePanel);

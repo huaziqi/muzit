@@ -1,12 +1,12 @@
 #include "musicitemwidget.h"
+#include "ui/components/controls.h"
 
 MusicItemWidget::MusicItemWidget(MusicItem* _musicItem, QWidget *parent)
-    : QWidget{parent}, infoMinHeight(110)
+    : QWidget{parent}
 {
     this->setAttribute(Qt::WA_StyledBackground);
 
-    labelFont = common::vonwaoFont;
-    labelFont.setPixelSize(13);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
     musicItem = _musicItem;
     musicItem->setWidget(this);
@@ -21,7 +21,7 @@ MusicItemWidget::MusicItemWidget(MusicItem* _musicItem, QWidget *parent)
 
     manager = new QNetworkAccessManager(this);
 
-    //this->setStyleSheet("background-color: #000000;");
+    initLayout();
     gotCover();
 }
 
@@ -32,123 +32,80 @@ MusicItemWidget::~MusicItemWidget(){
 void MusicItemWidget::resizeEvent(QResizeEvent *event){
     QWidget::resizeEvent(event);
 
-    const QMargins margins = mainLayout->contentsMargins();
-    const int infoWidth = infoWidget ? infoWidget->width() : 200;
-    pendingCoverWidth = qMax(1, width() - infoWidth - margins.left()
-                                  - margins.right() - mainLayout->spacing());
+    updateCardWidth();
+}
 
-    if (!originCoverPixmap.isNull() && qAbs(lastWidth - pendingCoverWidth) > 8)
+void MusicItemWidget::updateCardWidth()
+{
+    const auto margins = mainLayout->contentsMargins();
+    const int available = qMax(1, width() - margins.left() - margins.right() - mainLayout->spacing());
+    // The cover never competes with the introduction for all available space.
+    pendingCoverWidth = qBound(64, available * 2 / 5, 180);
+    coverLabel->setFixedSize(pendingCoverWidth, qRound(pendingCoverWidth * aspectRadio));
+    if (lastWidth != pendingCoverWidth)
         coverResizeTimer->start();
 }
 
 void MusicItemWidget::updateCoverPixmap()
 {
-    if (!coverLabel || originCoverPixmap.isNull() || pendingCoverWidth <= 0)
+    if (originCoverPixmap.isNull() || pendingCoverWidth <= 0)
         return;
-
-    coverPixMap = originCoverPixmap.scaled(
-        pendingCoverWidth,
-        qMax(1, static_cast<int>(pendingCoverWidth * aspectRadio)),
-        Qt::KeepAspectRatio,
-        Qt::SmoothTransformation);
+    coverPixMap = originCoverPixmap.scaled(coverLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    QPainter painter(&coverPixMap);
+    const int seconds = musicItem->duration;
+    const QString duration = seconds >= 3600
+        ? QString("%1:%2:%3").arg(seconds / 3600).arg(seconds / 60 % 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0'))
+        : QString("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QChar('0'));
+    QFont overlayFont = font(); overlayFont.setPixelSize(11);
+    painter.setFont(overlayFont);
+    const QSize textSize(painter.fontMetrics().horizontalAdvance(duration) + 8, painter.fontMetrics().height() + 4);
+    const QRect overlay(QPoint(coverPixMap.width() - textSize.width() - 4, coverPixMap.height() - textSize.height() - 4), textSize);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(Qt::NoPen); painter.setBrush(QColor(0, 0, 0, 160));
+    painter.drawRoundedRect(overlay, 3, 3);
+    painter.setPen(Qt::white); painter.drawText(overlay, Qt::AlignCenter, duration);
+    painter.end();
     coverLabel->setPixmap(coverPixMap);
     lastWidth = pendingCoverWidth;
 }
 
 void MusicItemWidget::gotCover()
 {
-    coverRequest = new QNetworkRequest(QUrl(musicItem->coverUrl));
-    coverReply = manager->get(*coverRequest);
-    connect(coverReply, &QNetworkReply::downloadProgress, [](qint64 bytesReceived, qint64 bytesTotal){
-
-    });
-    connect(coverReply, &QNetworkReply::finished, [=]{
-        if(!QDir(common::cachePath + "/muzit").exists()){
-            QDir().mkdir(common::cachePath + "/muzit");
-        }
-        QString dirPath = common::cachePath + "/muzit/cover";
-        if(!QDir(dirPath).exists()){
-            QDir().mkdir(dirPath);
-        }
-        if(!QDir(dirPath).exists()){
-            qDebug() << "创建失败";
-            return;
-        }
-        coverFileName = dirPath + "/" + QCryptographicHash::hash(musicItem->coverUrl.toUtf8(), QCryptographicHash::Md5).toHex();
-
-        QFile coverFile(coverFileName);
-        if(!coverFile.exists()){
-            if(coverFile.open(QIODeviceBase::WriteOnly)){
-                coverFile.write(coverReply->readAll());
-                coverFile.close();
+    if (musicItem->coverUrl.isEmpty()) return;
+    const QString directory = common::cachePath + "/muzit/cover";
+    coverFileName = directory + "/" + QCryptographicHash::hash(musicItem->coverUrl.toUtf8(), QCryptographicHash::Md5).toHex();
+    originCoverPixmap.load(coverFileName);
+    if (!originCoverPixmap.isNull()) {
+        updateCoverPixmap();
+        return;
+    }
+    auto *reply = manager->get(QNetworkRequest(QUrl(musicItem->coverUrl)));
+    connect(reply, &QNetworkReply::finished, this, [this, reply, directory] {
+        const QByteArray bytes = reply->readAll();
+        if (reply->error() == QNetworkReply::NoError && originCoverPixmap.loadFromData(bytes)) {
+            if (QDir().mkpath(directory)) {
+                QFile file(coverFileName);
+                if (file.open(QIODevice::WriteOnly)) file.write(bytes);
             }
+            updateCoverPixmap();
         }
-        initLayout();
-        coverReply->deleteLater();
+        reply->deleteLater();
     });
 }
 
-void MusicItemWidget::initLayout(){
-    coverLabel = new QLabel();
-    coverPixMap = QPixmap(coverFileName).scaled(197, 197 * aspectRadio, Qt::KeepAspectRatio, Qt::SmoothTransformation);
-    lastWidth = 197;
-    QPainter painter(&coverPixMap);
-    painter.setRenderHint(QPainter::Antialiasing); //抗锯齿
-
-    auto getDurationString = [](int duration) -> QString{
-        int second = duration % 60;
-        duration /= 60;
-        if(duration == 0){
-            return "00:" + QString::number(second).rightJustified(2, '0');
-        }
-        else{
-            int minutes = duration % 60;
-            duration /= 60;
-            if(duration == 0)
-                return QString::number(minutes) + ":" + QString::number(second).rightJustified(2, '0');
-            else
-                return QString::number(duration) + ":" + QString::number(minutes).rightJustified(2, '0') + QString::number(second).rightJustified(2, '0');
-        }
-    };
-    int padding = 5;//内部间距
-    int margin = 10;
-
-    QString durationString = getDurationString(musicItem->duration);
-    QFont font("VonwaonBitmap 16px", 12, QFont::Bold);
-    painter.setFont(font);
-    QFontMetrics fm(font);
-    int textWidth = fm.horizontalAdvance(durationString);
-    int textHeight = fm.height();
-
-    QRect textRect(coverPixMap.width() - (margin + padding * 2 + textWidth),
-                   coverPixMap.height() - (margin + padding * 2 + textHeight),
-                   textWidth + padding * 2,
-                   textHeight + padding * 2);
-
-    painter.setBrush(QBrush(QColor(0, 0, 0, 122)));
-    painter.setPen(Qt::NoPen);
-    painter.drawRoundedRect(textRect, 3, 3);
-
-    painter.setPen(Qt::white);
-    painter.drawText(textRect, Qt::AlignCenter,durationString);
-    painter.end();
-
-    coverLabel->setPixmap(coverPixMap);
-    coverLabel->setAlignment(Qt::AlignVCenter | Qt::AlignHCenter);
-    originCoverPixmap = coverPixMap;
-
-    mainLayout->addWidget(coverLabel, 1);
-
-    infoWidget = new QWidget();
-    infoWidget->setFixedWidth(200);
-    mainLayout->addWidget(infoWidget);
+void MusicItemWidget::initLayout()
+{
+    coverLabel = new QLabel(this);
+    coverLabel->setAlignment(Qt::AlignCenter);
+    mainLayout->setSpacing(12);
+    mainLayout->addWidget(coverLabel, 0, Qt::AlignTop);
+    infoWidget = new QWidget(this);
+    infoWidget->setMaximumWidth(360);
+    infoWidget->setMinimumWidth(0);
+    infoWidget->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    mainLayout->addWidget(infoWidget, 1);
     initInfo();
-    pendingCoverWidth = qMax(1, width() - infoWidget->width()
-                                  - mainLayout->contentsMargins().left()
-                                  - mainLayout->contentsMargins().right()
-                                  - mainLayout->spacing());
-    coverResizeTimer->start();
-
+    updateCardWidth();
 }
 
 void MusicItemWidget::initInfo()
@@ -157,21 +114,26 @@ void MusicItemWidget::initInfo()
     infoLayout->setSpacing(2);
     infoLayout->setContentsMargins(0, 10, 0, 5);
 
-    titleLabel = new QLabel(musicItem->title);
-    titleLabel->setFont(labelFont);
-    titleLabel->setFixedWidth(170);
+    titleLabel = new muzit::ui::WrappedLabel(musicItem->title);
     titleLabel->setWordWrap(true);
     titleLabel->setAlignment(Qt::AlignTop);
-    authorLabel = new QLabel(musicItem->author);
-    authorLabel->setFont(labelFont);
+    authorLabel = new muzit::ui::WrappedLabel(musicItem->author);
     authorLabel->setMargin(0);
     playedNumLabel = new QLabel(QString::number(musicItem->playedNum));
-    authorLabel->setFont(labelFont);
     playedNumLabel->setMargin(0);
 
+    for (auto *label : {titleLabel, authorLabel, playedNumLabel}) {
+        label->setTextFormat(Qt::PlainText);
+        label->setWordWrap(true);
+        label->setToolTip(label->text());
+        QSizePolicy policy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+        policy.setHeightForWidth(true);
+        label->setSizePolicy(policy);
+        label->setMinimumWidth(0);
+    }
     infoLayout->addWidget(titleLabel);
-    infoLayout->addStretch(5);
     infoLayout->addWidget(authorLabel);
     infoLayout->addWidget(playedNumLabel);
+    infoLayout->addStretch(1);
 }
 

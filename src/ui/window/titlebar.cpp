@@ -1,3 +1,4 @@
+#include "ui/components/controls.h"
 #include "titlebar.h"
 
 TitleBar::TitleBar(QWidget *parent)
@@ -13,44 +14,21 @@ TitleBar::TitleBar(QWidget *parent)
     titleLabel = new QLabel(this);
     mainLayout->addWidget(titleLabel);
     titleLabel->setAlignment(Qt::AlignCenter);
-    titleLabel->setStyleSheet("font-size: 15px;");
+    muzit::ui::setRole(titleLabel, "body");
 
-    //设置一些窗口操作按钮
-    minimunButton = new QPushButton(this);
+    using namespace muzit::ui;
+    minimunButton = new IconButton(Symbol::Minimize, tr("最小化"), this);
+    maximumButton = new IconButton(Symbol::Maximize, tr("最大化 / 还原"), this);
+    closeButton = new IconButton(Symbol::Close, tr("关闭"), this);
     minimunButton->setObjectName("miniButton");
-    minimunButton->setFixedSize(18,18);
-    mainLayout->addWidget(minimunButton);
-    minimunButton->setStyleSheet("border-radius: 18px;");
-
-    maximumButton = new QPushButton(this);
     maximumButton->setObjectName("maxiButton");
-    maximumButton->setFixedSize(19, 19);
-    mainLayout->addWidget(maximumButton);
-    maximumButton->setStyleSheet("border-radius: 18px;");
-
-    closeButton = new QPushButton(this);
     closeButton->setObjectName("closeButton");
-    closeButton->setFixedSize(20, 20);
-    mainLayout->addWidget(closeButton);
-    closeButton->setStyleSheet("border-radius: 18px;");
-
-    closeButtonIcon = QIcon(":/UI/Button/resources/closeButton_normal.png");
-    minimumButtonIcon = QIcon(":/UI/Button/resources/minimumBotton_normal.png");
-    maximumButtonIcon = QIcon(":/UI/Button/resources/maximumButton_normal.png");
-    closeButton->setIconSize(QSize(20, 20));
-    maximumButton->setIconSize(QSize(19, 19));
-    minimunButton->setIconSize(QSize(18, 18));
-
-    closeButton->setIcon(closeButtonIcon);
-    minimunButton->setIcon(minimumButtonIcon);
-    maximumButton->setIcon(maximumButtonIcon);
-    closeButton->installEventFilter(this);
-    connect(closeButton, &QPushButton::clicked, this, &TitleBar::onButtonClicked);
-    connect(minimunButton, &QPushButton::clicked, this, &TitleBar::onButtonClicked);
-    connect(maximumButton, &QPushButton::clicked, this, &TitleBar::onButtonClicked);
-
-    this->autoFillBackground();
-
+    setRole(closeButton, "danger");
+    for (auto *button : {minimunButton, maximumButton, closeButton}) {
+        mainLayout->addWidget(button);
+        connect(button, &QPushButton::clicked, this, &TitleBar::onButtonClicked);
+    }
+    window()->installEventFilter(this);
 }
 
 void TitleBar::setTitle(const QString &title)
@@ -60,29 +38,12 @@ void TitleBar::setTitle(const QString &title)
 
 bool TitleBar::eventFilter(QObject *watched, QEvent *event)
 {
-    if(watched == closeButton){
-        if(event->type() == QEvent::Enter){
-            closeButtonIcon = QIcon(":/UI/Button/resources/closeButton_hover.png");
-            closeButton->setIcon(closeButtonIcon);
-            return true;
-        }
-        else if(event->type() == QEvent::Leave){
-            closeButtonIcon = QIcon(":/UI/Button/resources/closeButton_normal.png");
-            closeButton->setIcon(closeButtonIcon);
-            return true;
-        }
-        else if(event->type() == QEvent::MouseButtonPress){
-            QMouseEvent *mouseEvent = static_cast<QMouseEvent*>(event);
-            if(mouseEvent->button() == Qt::LeftButton){
-                closeButtonIcon = QIcon(":/UI/Button/resources/closeButton_clicked.png");
-                closeButton->setIcon(closeButtonIcon);
-            }
-        }
-
+    if (watched == window() && event->type() == QEvent::WindowStateChange) {
+        static_cast<muzit::ui::IconButton *>(maximumButton)->setSymbol(
+            window()->isMaximized() ? muzit::ui::Symbol::Restore : muzit::ui::Symbol::Maximize);
     }
-    return false;
+    return QWidget::eventFilter(watched, event);
 }
-
 
 void TitleBar::onButtonClicked()
 {

@@ -48,12 +48,14 @@ private:
     QVector<MusicItemWidget*> currentRankSongWidgets;
     int currentGridColumn = -1;
     void rebuildGridLayout();
+    void updateGridColumns();
     void clearRankWidgets();
     bool weeklyMusicLayoutInited = false;//判断是否初始化过了
 
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 private:
     //初始化函数

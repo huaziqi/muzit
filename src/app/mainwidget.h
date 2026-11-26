@@ -28,15 +28,12 @@ private:
     DownloadWidget* downloadWidget;
 
     PlayerWidget* playerWidget;
-    QFont *sideBarFont;
 
     DownloadManager *downloadManager;
 private:
     void initSidebar();
     void initRight();
     QPushButton* createButton(const QString& name);
-protected:
-    void resizeEvent(QResizeEvent* event);
 private slots:
     void onStackButtonClicked();
 

@@ -1,3 +1,4 @@
+#include "ui/theme/theme.h"
 #include "biliaudiometadatadialog.h"
 
 #include <QDialogButtonBox>
@@ -20,7 +21,7 @@ BiliAudioMetadataDialog::BiliAudioMetadataDialog(
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
     QLabel *hint = new QLabel(
         QStringLiteral("请确认每个分P对应的歌曲名和歌手。"));
-    hint->setStyleSheet(QStringLiteral("color:#666;"));
+    muzit::ui::setRole(hint, "secondary");
     mainLayout->addWidget(hint);
 
     QScrollArea *scrollArea = new QScrollArea();

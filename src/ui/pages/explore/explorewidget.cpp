@@ -5,7 +5,7 @@ ExploreWidget::ExploreWidget(DownloadManager *_downloadManager, QWidget *parent)
 
     mainLayout = new QVBoxLayout(this);
     mainLayout->setAlignment(Qt::AlignTop);
-    mainLayout->setContentsMargins(80, 0, 80, 0);
+    mainLayout->setContentsMargins(16, 0, 16, 0);
     manager = new QNetworkAccessManager();
     mainFont = common::vonwaoFont;
 
@@ -14,20 +14,26 @@ ExploreWidget::ExploreWidget(DownloadManager *_downloadManager, QWidget *parent)
 
 void ExploreWidget::resizeEvent(QResizeEvent *event){
     QWidget::resizeEvent(event);
-    weeklyMusicWidget->setFixedWidth(this->width() - mainLayout->contentsMargins().left() - mainLayout->contentsMargins().right());
+    weeklyMusicTopLayout->setDirection(width() < 520 ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
+    updateGridColumns();
+}
 
-    if(currentRankSongs.empty() | !weeklyMusicLayout) //如果没有初始化好就return
-        return;
+bool ExploreWidget::eventFilter(QObject *watched, QEvent *event)
+{
+    if (currentWeekSongsArea && watched == currentWeekSongsArea->viewport() && event->type() == QEvent::Resize) {
+        QTimer::singleShot(0, this, [this] { updateGridColumns(); });
+    }
+    return QWidget::eventFilter(watched, event);
+}
 
-    currentWeekSongsWidget->setFixedWidth(currentWeekSongsArea->width());
-
-    int column = common::getColumn(currentWeekSongsArea->width());
-    if(column == currentGridColumn)
-        return;
-
-    currentGridColumn = column;
-    rebuildGridLayout();//重构布局
-
+void ExploreWidget::updateGridColumns()
+{
+    if (!currentWeekSongsArea) return;
+    const int spacing = currentWeekSongsLayout->horizontalSpacing();
+    const int columns = qBound(1, (currentWeekSongsArea->viewport()->width() + spacing) / (360 + spacing), 3);
+    if (columns == currentGridColumn) return;
+    currentGridColumn = columns;
+    rebuildGridLayout();
 }
 
 void ExploreWidget::initWeeklyMenu()
@@ -37,7 +43,6 @@ void ExploreWidget::initWeeklyMenu()
     chooseWeekBtn->setMenu(chooseWeekMenu);
     chooseWeekBtn->setContentsMargins(5, 5, 5, 5);
     weeklyMusicTopLayout->addWidget(chooseWeekBtn);
-    weeklyMusicTopLayout->addStretch(3);
 
     for(int i = 0; i <= (weeklyIdVector.count() - 1) / 10; i ++){
         QMenu* tempMenu = new QMenu(QString("第%1期 ~ 第%2期").arg(i * 10 + 1).arg(qMin(weeklyIdVector.count(), (i + 1) * 10) ) );
@@ -71,17 +76,18 @@ void ExploreWidget::rebuildGridLayout()
             currentRankSongWidgets.append(new MusicItemWidget(song));
     }
 
+    // Clear old stretches when shrinking from three columns back to one.
+    for (int column = 0; column < 3; ++column) {
+        currentWeekSongsLayout->setColumnStretch(column, column < currentGridColumn ? 1 : 0);
+        currentWeekSongsLayout->setColumnMinimumWidth(column, 0);
+    }
     // 列数变化时只重新排列已有卡片，避免重复创建控件和请求封面。
     for (int i = 0; i < currentRankSongWidgets.count(); ++i) {
-        int line = i % currentGridColumn;
-        if(currentGridColumn == 1) //currentGridColumn=1时会出问题
-            line = 0;
         currentWeekSongsLayout->addWidget(currentRankSongWidgets[i],
-                                          i / currentGridColumn, line);
+                                          i / currentGridColumn, i % currentGridColumn);
     }
 
-    currentWeekSongsWidget->adjustSize();
-    weeklyMusicWidget->adjustSize();
+    currentWeekSongsLayout->invalidate();
 }
 
 void ExploreWidget::clearRankWidgets()
@@ -103,7 +109,6 @@ void ExploreWidget::initWeeklyMusic(){
     //weeklyMusicWidget->resize(this->width() - mainLayout->contentsMargins().right() * 2- mainLayout->contentsMargins().left() * 2, this->height());
     weeklyMusicWidget->setMinimumHeight(180);
     weeklyMusicWidget->setMaximumHeight(400);
-    weeklyMusicWidget->setFixedWidth(this->width() - mainLayout->contentsMargins().left() - mainLayout->contentsMargins().right());
 
     weeklyMusicWidget->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     weeklyMusicWidget->setFrameShape(QFrame::Box);
@@ -116,13 +121,12 @@ void ExploreWidget::initWeeklyMusic(){
 
 //初始化顶部
     weeklyMusicTopLayout = new QHBoxLayout();
-    weeklyMusicTopLayout->addStretch(5);
     weeklyMusicLayout->addLayout(weeklyMusicTopLayout);
 //初始化label
     weeklyInfoLabel = new QLabel("<a href = \"https://music.bilibili.com/pc/rank\">bilibili音乐榜</a>");
     weeklyInfoLabel->setOpenExternalLinks(true);
     weeklyMusicTopLayout->addWidget(weeklyInfoLabel);
-    weeklyMusicTopLayout->addStretch(10);
+    weeklyMusicTopLayout->addStretch(1);
     mainFont.setPixelSize(20);
     weeklyInfoLabel->setFont(mainFont);
 
@@ -148,7 +152,7 @@ void ExploreWidget::initCurrentWeekMusic(){
     currentWeekSongsArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     weeklyMusicLayout->addWidget(currentWeekSongsArea, 1);
 
-    currentWeekSongsWidget->setFixedWidth(currentWeekSongsArea->width());
+    currentWeekSongsArea->viewport()->installEventFilter(this);
 
 //布局已经初始化
     weeklyMusicLayoutInited = true;
@@ -182,6 +186,7 @@ void ExploreWidget::getWeeklyHTMLInfo(){
                 return a.period < b.period;
             });
         }
+        if (weeklyIdVector.isEmpty()) { weeklyIdReply->deleteLater(); return; }
         currentWeekId = weeklyIdVector.last().ID; //ID是真实的期数而不是index
         initWeeklyMenu();
         getCurrentWeekRank();
@@ -225,7 +230,7 @@ void ExploreWidget::getCurrentWeekRank()
         }
         if(!weeklyMusicLayoutInited)
             initCurrentWeekMusic();
-        currentGridColumn = common::getColumn(this->width());
+        updateGridColumns();
         rebuildGridLayout();
         currentRankReply->deleteLater();
     });

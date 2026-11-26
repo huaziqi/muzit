@@ -1,3 +1,4 @@
+#include "ui/components/controls.h"
 #include "mainwidget.h"
 
 #define PADDING 5
@@ -12,7 +13,6 @@ MainWidget::MainWidget(QWidget *parent)
     titleBar->setTitle("Muzit");
     this->setMinimumSize(QSize(800, 600));
 
-    sideBarFont = new QFont("VonwaonBitmap 16px", 16);
     initSidebar();
 
     initRight();
@@ -20,9 +20,9 @@ MainWidget::MainWidget(QWidget *parent)
 }
 
 QPushButton* MainWidget::createButton(const QString& name){
-    QPushButton* button = new QPushButton(name);
+    QPushButton* button = new muzit::ui::Button(name);
     button->setFixedSize(160, 50);
-    button->setFont(*sideBarFont);
+    muzit::ui::setRole(button, "navigation");
     button->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     sidebarLayout->addWidget(button);
     stackButtonGroup->addButton(button, curStackButtonID ++);
@@ -34,7 +34,7 @@ QPushButton* MainWidget::createButton(const QString& name){
 void MainWidget::initSidebar()
 {
     sidebarWidget = new QWidget(this);
-    sidebarWidget->setStyleSheet("background-color: #e0e0e0");
+    muzit::ui::setRole(sidebarWidget, "subtle");
     sidebarWidget->setFixedWidth(200);
     contentLayout->addWidget(sidebarWidget);
     sidebarLayout = new QVBoxLayout(sidebarWidget);
@@ -46,10 +46,10 @@ void MainWidget::initSidebar()
     sideTitle = new QLabel(this);
     sideTitle->setAlignment(Qt::AlignCenter);
     sideTitle->setText("Muzit");
-    sideTitle->setFont(*sideBarFont);
+    muzit::ui::setRole(sideTitle, "title");
     sidebarLayout->addWidget(sideTitle);
 //设置sidebar的按钮
-    stackButtonGroup = new QButtonGroup();
+    stackButtonGroup = new QButtonGroup(this);
     exploreButton = createButton("探索");
     downloadMusicButton = createButton("下载");
     localMusicButton = createButton("本地");
@@ -70,6 +70,7 @@ void MainWidget::initRight()
     rightWidget->setLayout(rightLayout);
 //初始化widget
     funcWidget = new QStackedWidget();
+    funcWidget->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
 
     downloadWidget = new DownloadWidget(downloadManager);
     exploreWidget = new ExploreWidget(downloadManager);
@@ -86,7 +87,6 @@ void MainWidget::initRight()
     funcArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     funcArea->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     funcArea->setWidget(funcWidget);
-    funcWidget->setFixedWidth(funcArea->viewport()->width());
     funcArea->setWidgetResizable(true); //
     funcArea->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Expanding);
     rightLayout->addWidget(funcArea);
@@ -94,12 +94,6 @@ void MainWidget::initRight()
 //添加播放器
     playerWidget = new PlayerWidget();
     rightLayout->addWidget(playerWidget);
-}
-
-void MainWidget::resizeEvent(QResizeEvent *event)
-{
-    QWidget::resizeEvent(event);
-    funcWidget->setFixedWidth(funcArea->viewport()->width());
 }
 
 void MainWidget::onStackButtonClicked()
